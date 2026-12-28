@@ -1,5 +1,5 @@
 'use client'
-import { useState, useMemo, type FormEvent } from 'react'
+import { useState, useMemo, useEffect, type FormEvent } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Card from '@/components/Card'
 import { colors } from '@/lib/theme'
@@ -24,6 +24,15 @@ export default function SalesWorkspace({initial}:{initial:Lead[]}) {
  const [dropStage,setDropStage]=useState<Stage|null>(null)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
+ useEffect(()=>{
+  function shortcut(e:KeyboardEvent){
+   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){
+    e.preventDefault();document.getElementById('crm-search')?.focus()
+   }
+  }
+  window.addEventListener('keydown',shortcut)
+  return ()=>window.removeEventListener('keydown',shortcut)
+ },[])
  const filtered=useMemo(()=>rows.filter(r=>[r.company,r.contact,r.email,r.source].join(' ').toLowerCase().includes(query.toLowerCase())),[rows,query])
  const active=rows.filter(r=>r.stage!=='Won'&&r.stage!=='Lost')
  const now=new Date()
@@ -56,9 +65,10 @@ export default function SalesWorkspace({initial}:{initial:Lead[]}) {
    {metrics.map(([label,value])=><Card key={label} style={{padding:18}}><div style={{color:colors.content.secondary,fontSize:13}}>{label}</div><div style={{fontSize:28,fontWeight:700,marginTop:8,color:colors.primary[500]}}>{value}</div></Card>)}
   </div>
   <Card style={{padding:18}}>
+   <div style={{display:'flex',height:8,borderRadius:8,overflow:'hidden',background:colors.default[100],marginBottom:14}} aria-label="Pipeline stage distribution">{stages.map((s,i)=><div key={s} title={s+': '+rows.filter(r=>r.stage===s).length} style={{flex:rows.filter(r=>r.stage===s).length,background:[colors.primary[200],colors.primary[400],colors.primary[600],colors.secondary[300],colors.secondary[500],colors.success[500],colors.default[400]][i]}}/>)}</div>
    <div style={{display:'flex',flexWrap:'wrap',gap:10,alignItems:'center'}}>
     {(['pipeline','list','followups'] as const).map(v=><button key={v} onClick={()=>setView(v)} style={{...field,cursor:'pointer',background:view===v?colors.primary[50]:'#fff',fontWeight:view===v?600:400}}>{v==='followups'?'Follow-ups':v==='list'?'All leads':'Pipeline'}</button>)}
-    <input aria-label="Search leads" placeholder="Search companies, contacts..." value={query} onChange={e=>setQuery(e.target.value)} style={{...field,flex:'1 1 180px'}}/>
+    <input id="crm-search" aria-label="Search leads" placeholder="Search companies, contacts... (Ctrl/⌘ K)" value={query} onChange={e=>setQuery(e.target.value)} style={{...field,flex:'1 1 180px'}}/>
     <button style={action} onClick={create}>+ New lead</button>
    </div>
    {error&&<p role="alert" style={{color:colors.danger[600]}}>{error}</p>}
