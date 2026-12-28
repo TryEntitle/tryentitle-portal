@@ -1,0 +1,82 @@
+'use client'
+import { useState, useMemo, type FormEvent } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import Card from '@/components/Card'
+import { colors } from '@/lib/theme'
+
+const stages = ['New lead','Contacted','Discovery','Proposal','Negotiation','Won','Lost'] as const
+type Stage = typeof stages[number]
+type Lead = { id:string; company:string; contact:string; email:string; source:string; stage:Stage; value:number; notes:string; follow_up:string|null; created_at:string }
+const blank = {company:'',contact:'',email:'',source:'',stage:'New lead' as Stage,value:'0',notes:'',follow_up:''}
+const money = (n:number) => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n)
+const field = {padding:'10px 12px',border:'1px solid '+colors.default[200],borderRadius:8,background:'#fff',color:colors.content.primary,minWidth:0,font:'inherit'} as const
+const action = {...field,background:colors.secondary[500],color:'#fff',border:'none',cursor:'pointer',fontWeight:600} as const
+
+export default function SalesWorkspace({initial}:{initial:Lead[]}) {
+ const [rows,setRows]=useState(initial)
+ const [query,setQuery]=useState('')
+ const [view,setView]=useState<'pipeline'|'list'|'followups'>('pipeline')
+ const [draft,setDraft]=useState(blank)
+ const [editing,setEditing]=useState<string|null>(null)
+ const [open,setOpen]=useState(false)
+ const [busy,setBusy]=useState(false)
+ const [error,setError]=useState('')
+ const [notice,setNotice]=useState('')
+ const filtered=useMemo(()=>rows.filter(r=>[r.company,r.contact,r.email,r.source].join(' ').toLowerCase().includes(query.toLowerCase())),[rows,query])
+ const active=rows.filter(r=>r.stage!=='Won'&&r.stage!=='Lost')
+ const today=new Date().toLocaleDateString('en-CA')
+ const due=active.filter(r=>r.follow_up&&r.follow_up<=today)
+ function edit(r:Lead) {setDraft({...r,value:String(r.value),follow_up:r.follow_up??''});setEditing(r.id);setOpen(true);setError('')}
+ function create(){setDraft(blank);setEditing(null);setOpen(true);setError('')}
+ async function save(e:FormEvent) {
+  e.preventDefault();setBusy(true);setError('');setNotice('')
+  try {
+   const payload={company:draft.company.trim(),contact:draft.contact.trim(),email:draft.email.trim(),source:draft.source.trim(),stage:draft.stage,value:Number(draft.value),notes:draft.notes,follow_up:draft.follow_up||null}
+   if(!payload.company||!Number.isFinite(payload.value)||payload.value<0) throw new Error('Enter a company and valid deal value.')
+   const db=createClient()
+   const result=editing?await db.from('crm_leads').update(payload).eq('id',editing).select().single():await db.from('crm_leads').insert(payload).select().single()
+   if(result.error||!result.data) throw new Error('Unable to save. Please retry.')
+   const row=result.data as Lead
+   setRows(old=>editing?old.map(r=>r.id===editing?row:r):[row,...old]);setOpen(false);setNotice('Lead saved.')
+  } catch(e){setError(e instanceof Error?e.message:'Unable to save.')} finally{setBusy(false)}
+ }
+ async function move(id:string,stage:Stage){
+  if(busy)return;setBusy(true);setError('');setNotice('')
+  try{const {data,error}=await createClient().from('crm_leads').update({stage}).eq('id',id).select().single()
+   if(error||!data)throw new Error('Unable to move lead.')
+   setRows(old=>old.map(r=>r.id===id?data as Lead:r));setNotice('Stage updated.')
+  }catch{setError('Unable to move lead. Please retry.')}finally{setBusy(false)}
+ }
+ const metrics=[['Open pipeline',money(active.reduce((n,r)=>n+Number(r.value),0))],['Active leads',String(active.length)],['Won value',money(rows.filter(r=>r.stage==='Won').reduce((n,r)=>n+Number(r.value),0))],['Follow-ups due',String(due.length)]]
+ return <div style={{display:'grid',gap:20}}>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:14}}>
+   {metrics.map(([label,value])=><Card key={label} style={{padding:18}}><div style={{color:colors.content.secondary,fontSize:13}}>{label}</div><div style={{fontSize:28,fontWeight:700,marginTop:8,color:colors.primary[500]}}>{value}</div></Card>)}
+  </div>
+  <Card style={{padding:18}}>
+   <div style={{display:'flex',flexWrap:'wrap',gap:10,alignItems:'center'}}>
+    {(['pipeline','list','followups'] as const).map(v=><button key={v} onClick={()=>setView(v)} style={{...field,cursor:'pointer',background:view===v?colors.primary[50]:'#fff',fontWeight:view===v?600:400}}>{v==='followups'?'Follow-ups':v==='list'?'All leads':'Pipeline'}</button>)}
+    <input aria-label="Search leads" placeholder="Search companies, contacts..." value={query} onChange={e=>setQuery(e.target.value)} style={{...field,flex:'1 1 180px'}}/>
+    <button style={action} onClick={create}>+ New lead</button>
+   </div>
+   {error&&<p role="alert" style={{color:colors.danger[600]}}>{error}</p>}
+   {notice&&<p role="status" style={{color:colors.success[600]}}>{notice}</p>}
+   {open&&<form onSubmit={save} style={{display:'grid',gap:12,marginTop:20,borderTop:'1px solid '+colors.layout.divider,paddingTop:20}}>
+    <strong>{editing?'Edit lead':'New lead'}</strong>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:12}}>
+    {(['company','contact','email','source','value','follow_up'] as const).map(k=><label key={k} style={{display:'grid',gap:5,fontSize:13}}>{({company:'Company',contact:'Contact',email:'Email',source:'Source',value:'Deal value (USD)',follow_up:'Follow-up date'})[k]}<input style={field} required={k==='company'} type={k==='email'?'email':k==='value'?'number':k==='follow_up'?'date':'text'} min={k==='value'?0:undefined} step={k==='value'?'0.01':undefined} value={draft[k]} onChange={e=>setDraft(d=>({...d,[k]:e.target.value}))}/></label>)}
+    <label style={{display:'grid',gap:5,fontSize:13}}>Stage<select style={field} value={draft.stage} onChange={e=>setDraft(d=>({...d,stage:e.target.value as Stage}))}>{stages.map(s=><option key={s}>{s}</option>)}</select></label>
+    </div>
+    <label style={{display:'grid',gap:5,fontSize:13}}>Notes<textarea style={field} rows={3} value={draft.notes} onChange={e=>setDraft(d=>({...d,notes:e.target.value}))}/></label>
+    <div style={{display:'flex',gap:8}}><button style={action} disabled={busy}>{busy?'Saving…':'Save lead'}</button><button type="button" style={field} disabled={busy} onClick={()=>setOpen(false)}>Cancel</button></div>
+   </form>}
+  </Card>
+  {view==='pipeline'?<div style={{display:'flex',gap:12,overflowX:'auto',paddingBottom:12}}>
+   {stages.map((stage,i)=>{const leads=filtered.filter(r=>r.stage===stage);return <section key={stage} style={{flex:'0 0 220px',background:colors.default[100],borderRadius:14,padding:12,borderTop:'3px solid '+(i<3?colors.primary[400]:colors.secondary[500])}}>
+    <div style={{display:'flex',justifyContent:'space-between',fontWeight:600,fontSize:14}}>{stage}<span>{leads.length}</span></div><p style={{fontSize:12,color:colors.content.secondary}}>{money(leads.reduce((n,r)=>n+Number(r.value),0))}</p>
+    {leads.map(r=><Card key={r.id} style={{padding:12,marginBottom:10}}><button onClick={()=>edit(r)} style={{border:0,background:'none',padding:0,textAlign:'left',cursor:'pointer',fontWeight:600,color:colors.content.primary}}>{r.company}</button><p style={{fontSize:12,color:colors.content.secondary}}>{r.contact||'No contact'}</p><strong>{money(Number(r.value))}</strong><select aria-label={'Stage for '+r.company} disabled={busy} style={{...field,width:'100%',marginTop:10,fontSize:12}} value={r.stage} onChange={e=>void move(r.id,e.target.value as Stage)}>{stages.map(s=><option key={s}>{s}</option>)}</select></Card>)}
+    {!leads.length&&<p style={{fontSize:12,color:colors.content.secondary}}>No leads</p>}
+   </section>})}
+  </div>:<Card style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',textAlign:'left',fontSize:13}}><thead><tr>{['Company','Contact','Stage','Value','Follow-up'].map(h=><th key={h} style={{padding:10}}>{h}</th>)}</tr></thead><tbody>{filtered.filter(r=>view!=='followups'||(r.follow_up&&r.stage!=='Won'&&r.stage!=='Lost')).sort((a,b)=>view==='followups'?(a.follow_up||'').localeCompare(b.follow_up||''):0).map(r=><tr key={r.id} style={{borderTop:'1px solid '+colors.layout.divider}}><td style={{padding:10}}><button style={{...field,cursor:'pointer'}} onClick={()=>edit(r)}>{r.company}</button></td><td>{r.contact||r.email}</td><td>{r.stage}</td><td>{money(Number(r.value))}</td><td>{r.follow_up||'—'}</td></tr>)}</tbody></table>{!filtered.length&&<p>No matching leads. Add a lead to get started.</p>}</Card>}
+  {initial.length>=500&&<p role="status">Showing the latest 500 records. Totals reflect loaded records only.</p>}
+ </div>
+}
