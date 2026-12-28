@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -133,7 +133,27 @@ export default function AppShell({
   useEffect(() => { try { setCollapsed(localStorage.getItem('workspace-sidebar') === 'compact') } catch {} }, [])
   const compact = collapsed && !isMobile
   function toggleSidebar() { const next = !collapsed; setCollapsed(next); try { localStorage.setItem('workspace-sidebar', next ? 'compact' : 'expanded') } catch {} }
-  useEffect(() => { if (!navOpen) return; const close = (e: KeyboardEvent) => { if (e.key === 'Escape') setNavOpen(false) }; window.addEventListener('keydown', close); return () => window.removeEventListener('keydown', close) }, [navOpen])
+  const drawer = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!navOpen || !isMobile) return
+    const previous = document.activeElement as HTMLElement | null
+    const panel = drawer.current
+    if (!panel) return
+    const controls = () => Array.from(panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), [tabindex="0"]')).filter(el => el.getClientRects().length > 0)
+    controls()[0]?.focus()
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); setNavOpen(false) }
+      if (e.key !== 'Tab') return
+      const items = controls()
+      const first = items[0], last = items[items.length - 1]
+      if (!first) { e.preventDefault(); return }
+      if (!panel.contains(document.activeElement) || (e.shiftKey && document.activeElement === first) || (!e.shiftKey && document.activeElement === last)) {
+        e.preventDefault(); (e.shiftKey ? last : first).focus()
+      }
+    }
+    document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('keydown', key); previous?.focus() }
+  }, [navOpen, isMobile])
   // The route identifies the shell; server-side authorization remains unchanged.
   const isAdminShell = pathname === '/admin' || pathname.startsWith('/admin/')
 
@@ -153,6 +173,9 @@ export default function AppShell({
         />
       )}
       <aside
+        ref={drawer}
+        role={isMobile && navOpen ? "dialog" : undefined}
+        aria-modal={isMobile && navOpen ? true : undefined}
         id="workspace-navigation"
         aria-label="Workspace sidebar"
         aria-hidden={isMobile && !navOpen ? true : undefined}
@@ -243,7 +266,7 @@ export default function AppShell({
         </div>
       </aside>
 
-      <main style={{ flex: 1, minWidth: 0, padding: isMobile ? '16px 12px' : 24, maxWidth: 'none', boxSizing: 'border-box' }}>
+      <main aria-hidden={isMobile && navOpen ? true : undefined} style={{ flex: 1, minWidth: 0, padding: isMobile ? '16px 12px' : 24, maxWidth: 'none', boxSizing: 'border-box' }}>
         <div
           style={{
             display: 'flex',
