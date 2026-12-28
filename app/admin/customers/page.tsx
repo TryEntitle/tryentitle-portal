@@ -19,7 +19,8 @@ export default async function AdminCustomers() {
     supabase.from('profiles').select('id, company, email, created_at').eq('role', 'customer'),
     supabase.from('orders').select('customer_id, amount, status'),
   ])
-  if (customerResult.error || orderResult.error) throw new Error('Unable to load customers.')
+  const loadFailed = !!(customerResult.error || orderResult.error)
+  if (loadFailed) console.error('customers query failed', { profiles: customerResult.error?.code, data: orderResult.error?.code })
   const customers = customerResult.data
   const orders = orderResult.data
 
@@ -38,6 +39,7 @@ export default async function AdminCustomers() {
 
   return (
     <AppShell title="Customers" subtitle="Everyone who has access to your portal." userEmail={user?.email} nav={ADMIN_NAV}>
+      {loadFailed ? <div role="alert" style={{padding:16}}>Unable to load complete customers data. Refresh to retry.</div> : null}
       {rows.length === 0 ? (
         <EmptyState
           icon={<UsersIcon size={22} />}
