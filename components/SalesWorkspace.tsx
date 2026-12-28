@@ -59,6 +59,14 @@ export default function SalesWorkspace({initial}:{initial:Lead[]}) {
    setRows(old=>old.map(r=>r.id===id?data as Lead:r));setNotice('Stage updated.')
   }catch{setError('Unable to move lead. Please retry.')}finally{setBusy(false)}
  }
+ async function completeFollowup(id:string){
+  if(busy)return;setBusy(true);setError('');setNotice('')
+  try{
+   const {data,error}=await createClient().from('crm_leads').update({follow_up:null}).eq('id',id).select().single()
+   if(error||!data)throw new Error('Unable to complete follow-up.')
+   setRows(old=>old.map(r=>r.id===id?data as Lead:r));setNotice('Follow-up completed.')
+  }catch{setError('Unable to complete follow-up. Please retry.')}finally{setBusy(false)}
+ }
  const metrics=[['Open pipeline',money(active.reduce((n,r)=>n+Number(r.value),0))],['Active leads',String(active.length)],['Won value',money(rows.filter(r=>r.stage==='Won').reduce((n,r)=>n+Number(r.value),0))],['Follow-ups due',String(due.length)]]
  return <div style={{display:'grid',gap:20}}>
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:14}}>
@@ -69,7 +77,7 @@ export default function SalesWorkspace({initial}:{initial:Lead[]}) {
    <div style={{display:'flex',flexWrap:'wrap',gap:10,alignItems:'center'}}>
     {(['pipeline','list','companies','contacts','followups'] as const).map(v=><button key={v} onClick={()=>setView(v)} style={{...field,cursor:'pointer',background:view===v?colors.primary[50]:'#fff',fontWeight:view===v?600:400}}>{v==='followups'?'Follow-ups':v==='list'?'All leads':v==='companies'?'Companies':v==='contacts'?'Contacts':'Pipeline'}</button>)}
     <input id="crm-search" aria-label="Search leads" placeholder="Search companies, contacts... (Ctrl/⌘ K)" value={query} onChange={e=>setQuery(e.target.value)} style={{...field,flex:'1 1 180px'}}/>
-    <button style={action} onClick={create}>+ New lead</button>
+    <button style={action} disabled={busy} onClick={create}>+ New lead</button>
    </div>
    {error&&<p role="alert" style={{color:colors.danger[600]}}>{error}</p>}
    {notice&&<p role="status" style={{color:colors.success[600]}}>{notice}</p>}
@@ -89,7 +97,7 @@ export default function SalesWorkspace({initial}:{initial:Lead[]}) {
     {leads.map(r=><div key={r.id} draggable={!busy} onDragStart={e=>{e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",r.id);setDragging(r.id)}} onDragEnd={()=>{setDragging(null);setDropStage(null)}} style={{opacity:dragging===r.id?0.55:1,cursor:"grab"}}><Card style={{padding:12,marginBottom:10}}><button onClick={()=>edit(r)} style={{border:0,background:'none',padding:0,textAlign:'left',cursor:'pointer',fontWeight:600,color:colors.content.primary}}>{r.company}</button><p style={{fontSize:12,color:colors.content.secondary}}>{r.contact||'No contact'}</p><strong>{money(Number(r.value))}</strong><select aria-label={'Stage for '+r.company} disabled={busy} style={{...field,width:'100%',marginTop:10,fontSize:12}} value={r.stage} onChange={e=>void move(r.id,e.target.value as Stage)}>{stages.map(s=><option key={s}>{s}</option>)}</select></Card></div>)}
     {!leads.length&&<p style={{fontSize:12,color:colors.content.secondary}}>No leads</p>}
    </section>})}
-  </div>:<Card style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',textAlign:'left',fontSize:13}}><thead><tr>{['Company','Contact','Stage','Value','Follow-up'].map(h=><th key={h} style={{padding:10}}>{h}</th>)}</tr></thead><tbody>{filtered.filter(r=>view!=='followups'||(r.follow_up&&r.stage!=='Won'&&r.stage!=='Lost')).sort((a,b)=>view==='followups'?(a.follow_up||'').localeCompare(b.follow_up||''):0).map(r=><tr key={r.id} style={{borderTop:'1px solid '+colors.layout.divider}}><td style={{padding:10}}><button style={{...field,cursor:'pointer'}} onClick={()=>edit(r)}>{r.company}</button></td><td>{r.contact||r.email}</td><td>{r.stage}</td><td>{money(Number(r.value))}</td><td>{r.follow_up||'—'}</td></tr>)}</tbody></table>{!filtered.length&&<p>No matching leads. Add a lead to get started.</p>}</Card>}
+  </div>:<Card style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',textAlign:'left',fontSize:13}}><thead><tr>{['Company','Contact','Stage','Value','Follow-up'].map(h=><th key={h} style={{padding:10}}>{h}</th>)}</tr></thead><tbody>{filtered.filter(r=>view!=='followups'||(r.follow_up&&r.stage!=='Won'&&r.stage!=='Lost')).sort((a,b)=>view==='followups'?(a.follow_up||'').localeCompare(b.follow_up||''):0).map(r=><tr key={r.id} style={{borderTop:'1px solid '+colors.layout.divider}}><td style={{padding:10}}><button style={{...field,cursor:'pointer'}} onClick={()=>edit(r)}>{r.company}</button></td><td>{r.contact||r.email}</td><td>{r.stage}</td><td>{money(Number(r.value))}</td><td>{r.follow_up||'—'}{view==='followups'&&r.follow_up&&<div style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap'}}><span style={{color:r.follow_up<=today?colors.danger[600]:colors.content.secondary,fontSize:12}}>{r.follow_up<today?'Overdue':r.follow_up===today?'Due today':'Upcoming'}</span><button disabled={busy} style={{...field,cursor:'pointer',fontSize:12}} onClick={()=>void completeFollowup(r.id)}>Complete</button></div>}</td></tr>)}</tbody></table>{!filtered.some(r=>view!=='followups'||(r.follow_up&&r.stage!=='Won'&&r.stage!=='Lost'))&&<p>{view==='followups'?'No scheduled follow-ups.':'No matching leads. Add a lead to get started.'}</p>}</Card>}
   {initial.length>=500&&<p role="status">Showing the latest 500 records. Totals reflect loaded records only.</p>}
  </div>
 }
