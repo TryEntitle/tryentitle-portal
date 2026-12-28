@@ -120,7 +120,7 @@ export default function SalesWorkspace({initial}:{initial:Lead[]}) {
   </Card>
   {view==='list'&&<Card style={{minWidth:0,padding:16}}>
    <h2 style={{marginTop:0}}>Leads</h2>
-   <p style={{fontSize:13,color:colors.content.secondary}}>Metrics reflect loaded records only.</p>
+   <p style={{fontSize:13,color:colors.content.secondary}}>KPIs cover {rows.length} loaded leads (maximum 500), not database-wide totals.</p>
    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(130px,100%),1fr))',gap:12,marginBottom:16}}>
     {([['Open',summary.open],['Won',summary.won],['Lost',summary.lost],['Open pipeline',money(summary.pipeline)]] as const).map(([label,value])=><div key={label} style={{padding:12,background:colors.primary[50],borderRadius:8}}><div>{label}</div><strong style={{fontSize:22}}>{value}</strong></div>)}
    </div>
@@ -139,6 +139,6 @@ export default function SalesWorkspace({initial}:{initial:Lead[]}) {
     {!leads.length&&<p style={{fontSize:12,color:colors.content.secondary}}>No leads</p>}
    </section>})}
   </div>:<Card style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',textAlign:'left',fontSize:13}}><thead><tr>{['Company','Contact','Stage','Value','Follow-up'].map(h=><th key={h} style={{padding:10}}>{h}</th>)}</tr></thead><tbody>{filtered.filter(r=>view!=='followups'||(r.follow_up&&r.stage!=='Won'&&r.stage!=='Lost')).sort((a,b)=>view==='followups'?(a.follow_up||'').localeCompare(b.follow_up||''):0).map(r=><tr key={r.id} style={{borderTop:'1px solid '+colors.layout.divider}}><td style={{padding:10}}><button style={{...field,cursor:'pointer'}} onClick={()=>edit(r)}>{r.company}</button></td><td>{r.contact||r.email}</td><td>{r.stage}</td><td>{money(Number(r.value))}</td><td>{r.follow_up||'—'}{view==='followups'&&r.follow_up&&<div style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap'}}><span style={{color:r.follow_up<=today?colors.danger[600]:colors.content.secondary,fontSize:12}}>{r.follow_up<today?'Overdue':r.follow_up===today?'Due today':'Upcoming'}</span><button disabled={busy} style={{...field,cursor:'pointer',fontSize:12}} onClick={()=>void completeFollowup(r.id)}>Complete</button></div>}</td></tr>)}</tbody></table>{!filtered.some(r=>view!=='followups'||(r.follow_up&&r.stage!=='Won'&&r.stage!=='Lost'))&&<p>{view==='followups'?'No scheduled follow-ups.':'No matching leads. Add a lead to get started.'}</p>}</Card>}
-  {initial.length>=500&&<p role="status">Showing the latest 500 records. Totals reflect loaded records only.</p>}
+  <p role="status">Workspace totals cover {rows.length} loaded leads, up to the latest 500 records; they are not database-wide totals.{rows.length>=500?' Additional records may exist.':''}</p>
  </div>
 }
