@@ -14,6 +14,7 @@ export type NavGroup = { label: string; icon: IconKey; children: NavLink[] }
 export type NavEntry = NavLink | NavGroup
 
 export const ADMIN_NAV: NavEntry[] = [
+  { label: 'Sales CRM', href: '/admin/crm', icon: 'users' },
   { label: 'Analytics', href: '/admin', icon: 'dashboard' },
   { label: 'Orders', href: '/admin/orders', icon: 'orders' },
   { label: 'Products', href: '/admin/products', icon: 'products' },
