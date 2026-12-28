@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -22,7 +22,6 @@ import {
   SettingsIcon,
 } from '@/components/icons'
 import type { IconKey, NavEntry } from '@/lib/nav'
-import { ADMIN_NAV } from '@/lib/nav'
 import { colors } from '@/lib/theme'
 import { useIsMobile } from '@/lib/useIsMobile'
 import HeaderSearch from '@/components/HeaderSearch'
@@ -41,13 +40,17 @@ const ICONS: Record<IconKey, React.ComponentType<{ size?: number }>> = {
   settings: SettingsIcon,
 }
 
-function NavLinkRow({ label, href, icon, active }: { label: string; href: string; icon?: IconKey; active: boolean }) {
+function NavLinkRow({ label, href, icon, active, compact = false }: { label: string; href: string; icon?: IconKey; active: boolean; compact?: boolean }) {
   const Icon = icon ? ICONS[icon] : null
   return (
     <Link
       href={href}
+      aria-label={label}
+      aria-current={active ? 'page' : undefined}
+      title={compact ? label : undefined}
       style={{
-        padding: '10px 14px',
+        padding: compact ? '10px 0' : '8px 10px',
+        justifyContent: compact ? 'center' : undefined,
         borderRadius: 8,
         fontSize: 14,
         textDecoration: 'none',
@@ -61,7 +64,7 @@ function NavLinkRow({ label, href, icon, active }: { label: string; href: string
       }}
     >
       {Icon && <Icon size={16} />}
-      {label}
+      {!compact && label}
     </Link>
   )
 }
@@ -126,11 +129,33 @@ export default function AppShell({
   const [openPanel, setOpenPanel] = useState<'mail' | 'bell' | null>(null)
   const isMobile = useIsMobile()
   const [navOpen, setNavOpen] = useState(false)
-  // Search and real notification/message previews only make sense where
-  // there's cross-customer data to search — the admin side. nav is always
-  // the same ADMIN_NAV/CUSTOMER_NAV module singleton, so a reference check
-  // here avoids needing a new prop on every page that renders AppShell.
-  const isAdminShell = nav === ADMIN_NAV
+  const [collapsed, setCollapsed] = useState(false)
+  useEffect(() => { try { setCollapsed(localStorage.getItem('workspace-sidebar') === 'compact') } catch {} }, [])
+  const compact = collapsed && !isMobile
+  function toggleSidebar() { const next = !collapsed; setCollapsed(next); try { localStorage.setItem('workspace-sidebar', next ? 'compact' : 'expanded') } catch {} }
+  const drawer = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!navOpen || !isMobile) return
+    const previous = document.activeElement as HTMLElement | null
+    const panel = drawer.current
+    if (!panel) return
+    const controls = () => Array.from(panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), [tabindex="0"]')).filter(el => el.getClientRects().length > 0)
+    controls()[0]?.focus()
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); setNavOpen(false) }
+      if (e.key !== 'Tab') return
+      const items = controls()
+      const first = items[0], last = items[items.length - 1]
+      if (!first) { e.preventDefault(); return }
+      if (!panel.contains(document.activeElement) || (e.shiftKey && document.activeElement === first) || (!e.shiftKey && document.activeElement === last)) {
+        e.preventDefault(); (e.shiftKey ? last : first).focus()
+      }
+    }
+    document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('keydown', key); previous?.focus() }
+  }, [navOpen, isMobile])
+  // The route identifies the shell; server-side authorization remains unchanged.
+  const isAdminShell = pathname === '/admin' || pathname.startsWith('/admin/')
 
   // Closing the drawer on navigation needs the pathname itself, not a
   // click handler per link — Link's own navigation already happened by
@@ -148,14 +173,20 @@ export default function AppShell({
         />
       )}
       <aside
+        ref={drawer}
+        role={isMobile && navOpen ? "dialog" : undefined}
+        aria-modal={isMobile && navOpen ? true : undefined}
+        id="workspace-navigation"
+        aria-label="Workspace sidebar"
+        aria-hidden={isMobile && !navOpen ? true : undefined}
         style={{
-          width: 240,
+          width: compact ? 76 : 208,
           flexShrink: 0,
           background: colors.content.primary,
-          padding: 24,
+          padding: compact ? 10 : 16,
           display: 'flex',
           flexDirection: 'column',
-          gap: 32,
+          gap: 18,
           ...(isMobile
             ? {
                 position: 'fixed',
@@ -164,6 +195,7 @@ export default function AppShell({
                 height: '100vh',
                 overflowY: 'auto',
                 zIndex: 20,
+                visibility: navOpen ? 'visible' : 'hidden',
                 transform: navOpen ? 'translateX(0)' : 'translateX(-100%)',
                 transition: 'transform 0.2s ease',
                 boxSizing: 'border-box',
@@ -172,7 +204,7 @@ export default function AppShell({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Image src="/logo-wordmark.png" alt="TryEntitle" width={180} height={63} unoptimized />
+          {compact ? <span style={{color: "#fff", fontWeight: 700, fontSize: 20}}>TE</span> : <Image src="/logo-wordmark.png" alt="TryEntitle" width={144} height={50} unoptimized />}
           {isMobile && (
             <button
               aria-label="Close menu"
@@ -189,16 +221,16 @@ export default function AppShell({
             </button>
           )}
         </div>
-        <nav style={{ display: 'grid', gap: 4 }}>
+        <nav aria-label="Workspace navigation" style={{ display: 'grid', gap: 3 }}>
           {nav.map((entry) =>
             'children' in entry ? (
-              <NavGroupRow key={entry.label} entry={entry} pathname={pathname} />
+              compact ? <div key={entry.label}>{entry.children.map(child => <NavLinkRow key={child.href} {...child} compact active={pathname === child.href} />)}</div> : <NavGroupRow key={entry.label} entry={entry} pathname={pathname} />
             ) : (
-              <NavLinkRow key={entry.href} {...entry} active={pathname === entry.href} />
+              <NavLinkRow key={entry.href} {...entry} compact={compact} active={pathname === entry.href} />
             )
           )}
         </nav>
-        <div
+        {!compact && <div
           style={{
             marginTop: 'auto',
             background: colors.default[700],
@@ -225,16 +257,16 @@ export default function AppShell({
           >
             Get support
           </a>
-        </div>
-        <div style={{ display: 'grid', gap: 10, borderTop: `1px solid ${colors.default[700]}`, paddingTop: 16 }}>
-          {userEmail && (
+        </div>}
+        <div style={{ marginTop: compact ? 'auto' : undefined, display: 'grid', gap: 10, borderTop: `1px solid ${colors.default[700]}`, paddingTop: 16 }}>
+          {userEmail && !compact && (
             <span style={{ fontSize: 12, color: colors.default[400], wordBreak: 'break-all' }}>{userEmail}</span>
           )}
           <LogoutButton />
         </div>
       </aside>
 
-      <main style={{ flex: 1, minWidth: 0, padding: isMobile ? '20px 16px' : 32, maxWidth: 1200, boxSizing: 'border-box' }}>
+      <main aria-hidden={isMobile && navOpen ? true : undefined} style={{ flex: 1, minWidth: 0, padding: isMobile ? '16px 12px' : 24, maxWidth: 'none', boxSizing: 'border-box' }}>
         <div
           style={{
             display: 'flex',
@@ -242,12 +274,12 @@ export default function AppShell({
             alignItems: 'flex-start',
             justifyContent: 'space-between',
             gap: 16,
-            marginBottom: 28,
+            marginBottom: 20,
           }}
         >
           <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', minWidth: 0 }}>
-            {isMobile && (
-              <IconButton aria-label="Menu" onClick={() => setNavOpen(true)} style={{ marginTop: 2 }}>
+            {(
+              <IconButton aria-label={isMobile ? 'Open menu' : compact ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => isMobile ? setNavOpen(true) : toggleSidebar()} style={{ marginTop: 2 }}>
                 <MenuIcon size={16} />
               </IconButton>
             )}
