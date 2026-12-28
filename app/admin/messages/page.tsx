@@ -9,11 +9,13 @@ export default async function AdminMessages({ searchParams }: { searchParams: { 
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  const { data: customers } = await supabase.from('profiles').select('id, company, email')
-  const { data: allMessages } = await supabase
-    .from('messages')
-    .select('id, customer_id, sender_id, body, created_at')
-    .order('created_at', { ascending: true })
+  const [customerResult, messageResult] = await Promise.all([
+    supabase.from('profiles').select('id, company, email'),
+    supabase.from('messages').select('id, customer_id, sender_id, body, created_at').order('created_at', { ascending: true }),
+  ])
+  if (customerResult.error || messageResult.error) throw new Error('Unable to load messages.')
+  const customers = customerResult.data
+  const allMessages = messageResult.data
 
   const byCompany = new Map((customers ?? []).map((c) => [c.id, c]))
   const byCustomer = new Map<string, typeof allMessages>()
@@ -23,7 +25,7 @@ export default async function AdminMessages({ searchParams }: { searchParams: { 
     byCustomer.set(m.customer_id, list as NonNullable<typeof allMessages>)
   }
 
-  const threads: ThreadSummary[] = [...byCustomer.entries()]
+  const threads: ThreadSummary[] = [...byCustomer.entries()].sort(([, a], [, b]) => Date.parse(b![b!.length - 1].created_at) - Date.parse(a![a!.length - 1].created_at))
     .map(([customerId, msgs]) => {
       const last = msgs![msgs!.length - 1]
       const c = byCompany.get(customerId)
@@ -35,7 +37,6 @@ export default async function AdminMessages({ searchParams }: { searchParams: { 
         time: new Date(last.created_at).toLocaleDateString(),
       }
     })
-    .sort((a, b) => (a.time < b.time ? 1 : -1))
 
   const selected = searchParams.customer && byCustomer.has(searchParams.customer) ? searchParams.customer : threads[0]?.customerId ?? null
   const initialMessages = (selected ? byCustomer.get(selected) : []) ?? []
