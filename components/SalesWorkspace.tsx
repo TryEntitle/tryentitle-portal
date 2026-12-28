@@ -37,6 +37,18 @@ export default function SalesWorkspace({initial}:{initial:Lead[]}) {
   window.addEventListener('keydown',shortcut)
   return ()=>window.removeEventListener('keydown',shortcut)
  },[])
+ const [syncStatus,setSyncStatus]=useState('Connected')
+ useEffect(()=>{
+  if(busy||open)return
+  let alive=true
+  async function sync(){
+   const {data,error}=await createClient().from('crm_leads').select('*').order('created_at',{ascending:false}).limit(500)
+   if(alive){if(data&&!error){setRows(data as Lead[]);setSyncStatus('Synced '+new Date().toLocaleTimeString())}else setSyncStatus('Sync unavailable')}
+  }
+  const timer=window.setInterval(sync,10000)
+  window.addEventListener('focus',sync)
+  return()=>{alive=false;window.clearInterval(timer);window.removeEventListener('focus',sync)}
+ },[busy,open])
  const filtered=useMemo(()=>rows.filter(r=>[r.company,r.contact,r.email,r.source].join(' ').toLowerCase().includes(query.toLowerCase())),[rows,query])
  const active=rows.filter(r=>r.stage!=='Won'&&r.stage!=='Lost')
  const now=new Date()
@@ -81,7 +93,7 @@ export default function SalesWorkspace({initial}:{initial:Lead[]}) {
    <div style={{display:'flex',flexWrap:'wrap',gap:10,alignItems:'center'}}>
     {(['pipeline','list','companies','contacts','followups','activity','tasks'] as const).map(v=><button key={v} onClick={()=>setView(v)} style={{...field,cursor:'pointer',background:view===v?colors.primary[50]:'#fff',fontWeight:view===v?600:400}}>{v==='followups'?'Follow-ups':v==='list'?'All leads':v==='companies'?'Companies':v==='contacts'?'Contacts':v==='activity'?'Activity':v==='tasks'?'Tasks':'Pipeline'}</button>)}
     <input id="crm-search" aria-label="Search leads" placeholder="Search companies, contacts... (Ctrl/⌘ K)" value={query} onChange={e=>setQuery(e.target.value)} style={{...field,flex:'1 1 180px'}}/>
-    <button style={action} disabled={busy} onClick={create}>+ New lead</button>
+    <button style={action} disabled={busy} onClick={create}>+ New lead</button><span role="status" style={{fontSize:12,color:colors.content.secondary}}>{syncStatus}</span>
    </div>
    {error&&<p role="alert" style={{color:colors.danger[600]}}>{error}</p>}
    {notice&&<p role="status" style={{color:colors.success[600]}}>{notice}</p>}
