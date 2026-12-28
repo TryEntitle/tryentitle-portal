@@ -21,7 +21,8 @@ export default async function AdminOrders({ searchParams }: { searchParams: { st
     supabase.from('profiles').select('id, company'),
     supabase.from('orders').select('id, title, amount, status, created_at, customer_id').order('created_at', { ascending: false }),
   ])
-  if (customerResult.error || orderResult.error) throw new Error('Unable to load orders.')
+  const loadFailed = !!(customerResult.error || orderResult.error)
+  if (loadFailed) console.error('orders query failed', { profiles: customerResult.error?.code, data: orderResult.error?.code })
   const customers = customerResult.data
   const orders = orderResult.data
 
@@ -32,6 +33,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: { st
 
   return (
     <AppShell title="Orders" subtitle="Everything your customers have ordered." userEmail={user?.email} nav={ADMIN_NAV}>
+      {loadFailed ? <div role="alert" style={{padding:16}}>Unable to load complete orders data. Refresh to retry.</div> : null}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <Pill href="/admin/orders" active={!active} count={all.length}>

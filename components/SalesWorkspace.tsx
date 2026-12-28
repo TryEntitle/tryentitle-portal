@@ -19,7 +19,7 @@ export default function SalesWorkspace({initial}:{initial:Lead[]}) {
  const [view,setView]=useState<'pipeline'|'list'|'followups'|'companies'|'contacts'|'activity'|'tasks'>('pipeline')
  const [activity,setActivity]=useState<{id:string;lead_id:string;event:string;created_at:string}[]>([])
  const [activityError,setActivityError]=useState(false)
- useEffect(()=>{if(view!=='activity')return;let alive=true;async function refresh(){const {data,error}=await createClient().from('crm_activity').select('id,lead_id,event,created_at').order('created_at',{ascending:false}).limit(100);if(alive){setActivityError(!!error);if(data)setActivity(data)}}void refresh();const timer=window.setInterval(refresh,15000);return()=>{alive=false;window.clearInterval(timer)}},[view])
+ useEffect(()=>{if(view!=='activity')return;let alive=true;async function refresh(){if(document.hidden)return;const {data,error}=await createClient().from('crm_activity').select('id,lead_id,event,created_at').order('created_at',{ascending:false}).limit(100);if(alive){setActivityError(!!error);if(data)setActivity(data)}}void refresh();const timer=window.setInterval(refresh,30000);return()=>{alive=false;window.clearInterval(timer)}},[view])
  const [draft,setDraft]=useState(blank)
  const [editing,setEditing]=useState<string|null>(null)
  const [open,setOpen]=useState(false)
@@ -41,11 +41,16 @@ export default function SalesWorkspace({initial}:{initial:Lead[]}) {
  useEffect(()=>{
   if(busy||open)return
   let alive=true
+  let inFlight=false
   async function sync(){
+   if(document.hidden||inFlight)return
+   inFlight=true
+   try {
    const {data,error}=await createClient().from('crm_leads').select('*').order('created_at',{ascending:false}).limit(500)
    if(alive){if(data&&!error){setRows(data as Lead[]);setSyncStatus('Synced '+new Date().toLocaleTimeString())}else setSyncStatus('Sync unavailable')}
+   } finally {inFlight=false}
   }
-  const timer=window.setInterval(sync,10000)
+  const timer=window.setInterval(sync,30000)
   window.addEventListener('focus',sync)
   return()=>{alive=false;window.clearInterval(timer);window.removeEventListener('focus',sync)}
  },[busy,open])
@@ -70,10 +75,12 @@ export default function SalesWorkspace({initial}:{initial:Lead[]}) {
  }
  async function move(id:string,stage:Stage){
   if(busy)return;setBusy(true);setError('');setNotice('')
+  const previous=rows.find(r=>r.id===id)?.stage
+  setRows(old=>old.map(r=>r.id===id?{...r,stage}:r))
   try{const {data,error}=await createClient().from('crm_leads').update({stage}).eq('id',id).select().single()
    if(error||!data)throw new Error('Unable to move lead.')
    setRows(old=>old.map(r=>r.id===id?data as Lead:r));setNotice('Stage updated.')
-  }catch{setError('Unable to move lead. Please retry.')}finally{setBusy(false)}
+  }catch{if(previous)setRows(old=>old.map(r=>r.id===id?{...r,stage:previous}:r));setError('Unable to move lead. Please retry.')}finally{setBusy(false)}
  }
  async function completeFollowup(id:string){
   if(busy)return;setBusy(true);setError('');setNotice('')
