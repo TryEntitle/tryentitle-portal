@@ -11,15 +11,17 @@ export default async function Admin() {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  const { data: customers } = await supabase.from('profiles').select('id, company, role')
-  const { data: orders } = await supabase
-    .from('orders')
-    .select('id, amount, status, created_at, customer_id')
-    .order('created_at', { ascending: false })
-  const { data: payouts } = await supabase
-    .from('payouts')
-    .select('amount, status, created_at')
-    .order('created_at', { ascending: false })
+  const [customersResult, ordersResult, payoutsResult] = await Promise.all([
+    supabase.from('profiles').select('id, company, role'),
+    supabase.from('orders').select('id, amount, status, created_at, customer_id').order('created_at', { ascending: false }),
+    supabase.from('payouts').select('amount, status, created_at').order('created_at', { ascending: false }),
+  ])
+  if (customersResult.error || ordersResult.error || payoutsResult.error) {
+    throw new Error('Unable to load analytics. Please retry.')
+  }
+  const customers = customersResult.data
+  const orders = ordersResult.data
+  const payouts = payoutsResult.data
 
   return (
     <AppShell

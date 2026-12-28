@@ -1,7 +1,6 @@
 'use client'
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
 import Card from '@/components/Card'
 import Button from '@/components/Button'
 import { TextInput } from '@/components/Input'
@@ -39,11 +38,22 @@ export default function TeamTab({ currentUserId, teammates }: { currentUserId: s
   }
 
   async function remove(id: string) {
+    setError('')
     setRemovingId(id)
-    const supabase = createClient()
-    await supabase.from('profiles').update({ role: 'customer' }).eq('id', id)
-    setRemovingId(null)
-    router.refresh()
+    try {
+      const res = await fetch('/api/admin/remove-teammate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) return setError(body.error || 'Could not remove teammate.')
+      router.refresh()
+    } catch {
+      setError('Could not remove teammate. Please retry.')
+    } finally {
+      setRemovingId(null)
+    }
   }
 
   return (
