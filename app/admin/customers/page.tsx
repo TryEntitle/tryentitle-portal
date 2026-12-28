@@ -15,8 +15,13 @@ export default async function AdminCustomers() {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  const { data: customers } = await supabase.from('profiles').select('id, company, email, created_at')
-  const { data: orders } = await supabase.from('orders').select('customer_id, amount, status')
+  const [customerResult, orderResult] = await Promise.all([
+    supabase.from('profiles').select('id, company, email, created_at').eq('role', 'customer'),
+    supabase.from('orders').select('customer_id, amount, status'),
+  ])
+  if (customerResult.error || orderResult.error) throw new Error('Unable to load customers.')
+  const customers = customerResult.data
+  const orders = orderResult.data
 
   const ordersByCustomer = new Map<string, { count: number; spent: number }>()
   for (const o of orders ?? []) {
