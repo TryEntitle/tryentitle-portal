@@ -17,11 +17,13 @@ export default async function AdminOrders({ searchParams }: { searchParams: { st
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  const { data: customers } = await supabase.from('profiles').select('id, company')
-  const { data: orders } = await supabase
-    .from('orders')
-    .select('id, title, amount, status, created_at, customer_id')
-    .order('created_at', { ascending: false })
+  const [customerResult, orderResult] = await Promise.all([
+    supabase.from('profiles').select('id, company'),
+    supabase.from('orders').select('id, title, amount, status, created_at, customer_id').order('created_at', { ascending: false }),
+  ])
+  if (customerResult.error || orderResult.error) throw new Error('Unable to load orders.')
+  const customers = customerResult.data
+  const orders = orderResult.data
 
   const all = orders ?? []
   const companyById = new Map((customers ?? []).map((c) => [c.id, c.company]))

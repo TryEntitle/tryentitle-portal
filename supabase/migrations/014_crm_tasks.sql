@@ -1,0 +1,12 @@
+begin;
+create table public.crm_tasks(id uuid primary key default gen_random_uuid(), lead_id uuid references public.crm_leads(id), title text not null check(length(trim(title)) between 1 and 250), due_date date, completed_at timestamptz, created_at timestamptz not null default now());
+alter table public.crm_tasks enable row level security;
+revoke all on public.crm_tasks from public, anon, authenticated;
+grant select,insert,update on public.crm_tasks to authenticated;
+grant all on public.crm_tasks to service_role;
+create policy task_read on public.crm_tasks for select to authenticated using ((select public.is_admin()));
+create policy task_insert on public.crm_tasks for insert to authenticated with check ((select public.is_admin()));
+create policy task_update on public.crm_tasks for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+create index crm_tasks_due on public.crm_tasks(due_date) where completed_at is null;
+create index crm_tasks_lead on public.crm_tasks(lead_id);
+commit;
