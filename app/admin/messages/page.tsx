@@ -13,7 +13,8 @@ export default async function AdminMessages({ searchParams }: { searchParams: { 
     supabase.from('profiles').select('id, company, email'),
     supabase.from('messages').select('id, customer_id, sender_id, body, created_at').order('created_at', { ascending: true }),
   ])
-  if (customerResult.error || messageResult.error) throw new Error('Unable to load messages.')
+  const loadFailed = !!(customerResult.error || messageResult.error)
+  if (loadFailed) console.error('messages query failed', { profiles: customerResult.error?.code, data: messageResult.error?.code })
   const customers = customerResult.data
   const allMessages = messageResult.data
 
@@ -43,6 +44,7 @@ export default async function AdminMessages({ searchParams }: { searchParams: { 
 
   return (
     <AppShell title="Messages" subtitle="Conversations with your customers." userEmail={user?.email} nav={ADMIN_NAV}>
+      {loadFailed ? <div role="alert" style={{padding:16}}>Unable to load complete messages data. Refresh to retry.</div> : null}
       <MessagesView threads={threads} selectedCustomerId={selected} initialMessages={initialMessages} currentUserId={user?.id ?? ''} />
     </AppShell>
   )
