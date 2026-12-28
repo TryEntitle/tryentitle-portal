@@ -20,11 +20,14 @@ export default function SalesWorkspace({initial}:{initial:Lead[]}) {
  const [editing,setEditing]=useState<string|null>(null)
  const [open,setOpen]=useState(false)
  const [busy,setBusy]=useState(false)
+ const [dragging,setDragging]=useState<string|null>(null)
+ const [dropStage,setDropStage]=useState<Stage|null>(null)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
  const filtered=useMemo(()=>rows.filter(r=>[r.company,r.contact,r.email,r.source].join(' ').toLowerCase().includes(query.toLowerCase())),[rows,query])
  const active=rows.filter(r=>r.stage!=='Won'&&r.stage!=='Lost')
- const today=new Date().toLocaleDateString('en-CA')
+ const now=new Date()
+ const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-')
  const due=active.filter(r=>r.follow_up&&r.follow_up<=today)
  function edit(r:Lead) {setDraft({...r,value:String(r.value),follow_up:r.follow_up??''});setEditing(r.id);setOpen(true);setError('')}
  function create(){setDraft(blank);setEditing(null);setOpen(true);setError('')}
@@ -71,9 +74,9 @@ export default function SalesWorkspace({initial}:{initial:Lead[]}) {
    </form>}
   </Card>
   {view==='pipeline'?<div style={{display:'flex',gap:12,overflowX:'auto',paddingBottom:12}}>
-   {stages.map((stage,i)=>{const leads=filtered.filter(r=>r.stage===stage);return <section key={stage} style={{flex:'0 0 220px',background:colors.default[100],borderRadius:14,padding:12,borderTop:'3px solid '+(i<3?colors.primary[400]:colors.secondary[500])}}>
+   {stages.map((stage,i)=>{const leads=filtered.filter(r=>r.stage===stage);return <section key={stage} onDragOver={e=>{if(dragging&&!busy){e.preventDefault();setDropStage(stage)}}} onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))setDropStage(null)}} onDrop={e=>{e.preventDefault();if(dragging&&!busy&&rows.some(r=>r.id===dragging&&r.stage!==stage))void move(dragging,stage);setDragging(null);setDropStage(null)}} style={{outline:dropStage===stage?"2px solid "+colors.primary[500]:undefined,flex:'0 0 220px',background:colors.default[100],borderRadius:14,padding:12,borderTop:'3px solid '+(i<3?colors.primary[400]:colors.secondary[500])}}>
     <div style={{display:'flex',justifyContent:'space-between',fontWeight:600,fontSize:14}}>{stage}<span>{leads.length}</span></div><p style={{fontSize:12,color:colors.content.secondary}}>{money(leads.reduce((n,r)=>n+Number(r.value),0))}</p>
-    {leads.map(r=><Card key={r.id} style={{padding:12,marginBottom:10}}><button onClick={()=>edit(r)} style={{border:0,background:'none',padding:0,textAlign:'left',cursor:'pointer',fontWeight:600,color:colors.content.primary}}>{r.company}</button><p style={{fontSize:12,color:colors.content.secondary}}>{r.contact||'No contact'}</p><strong>{money(Number(r.value))}</strong><select aria-label={'Stage for '+r.company} disabled={busy} style={{...field,width:'100%',marginTop:10,fontSize:12}} value={r.stage} onChange={e=>void move(r.id,e.target.value as Stage)}>{stages.map(s=><option key={s}>{s}</option>)}</select></Card>)}
+    {leads.map(r=><div key={r.id} draggable={!busy} onDragStart={e=>{e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",r.id);setDragging(r.id)}} onDragEnd={()=>{setDragging(null);setDropStage(null)}} style={{opacity:dragging===r.id?0.55:1,cursor:"grab"}}><Card style={{padding:12,marginBottom:10}}><button onClick={()=>edit(r)} style={{border:0,background:'none',padding:0,textAlign:'left',cursor:'pointer',fontWeight:600,color:colors.content.primary}}>{r.company}</button><p style={{fontSize:12,color:colors.content.secondary}}>{r.contact||'No contact'}</p><strong>{money(Number(r.value))}</strong><select aria-label={'Stage for '+r.company} disabled={busy} style={{...field,width:'100%',marginTop:10,fontSize:12}} value={r.stage} onChange={e=>void move(r.id,e.target.value as Stage)}>{stages.map(s=><option key={s}>{s}</option>)}</select></Card></div>)}
     {!leads.length&&<p style={{fontSize:12,color:colors.content.secondary}}>No leads</p>}
    </section>})}
   </div>:<Card style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',textAlign:'left',fontSize:13}}><thead><tr>{['Company','Contact','Stage','Value','Follow-up'].map(h=><th key={h} style={{padding:10}}>{h}</th>)}</tr></thead><tbody>{filtered.filter(r=>view!=='followups'||(r.follow_up&&r.stage!=='Won'&&r.stage!=='Lost')).sort((a,b)=>view==='followups'?(a.follow_up||'').localeCompare(b.follow_up||''):0).map(r=><tr key={r.id} style={{borderTop:'1px solid '+colors.layout.divider}}><td style={{padding:10}}><button style={{...field,cursor:'pointer'}} onClick={()=>edit(r)}>{r.company}</button></td><td>{r.contact||r.email}</td><td>{r.stage}</td><td>{money(Number(r.value))}</td><td>{r.follow_up||'—'}</td></tr>)}</tbody></table>{!filtered.length&&<p>No matching leads. Add a lead to get started.</p>}</Card>}
