@@ -9,7 +9,7 @@ const seed:Mail[]=[
 ['John Harry','Invoice question','Could you clarify the billing schedule?'],
 ['Lily Sinh Katty','Meeting follow-up','Thanks for the discussion. Here are the next steps.'],
 ['Jane Moore','Proposal draft','The sample proposal is ready.']
-].map(([name,subject,body],id)=>({id,name,address:name.toLowerCase().replaceAll(' ','.')+'@example.invalid',subject,body,date:'Oct '+(27-id),folder:id===5?'Sent':'Inbox',unread:id<3,star:id===1,replies:[]}))
+].map(([name,subject,body],id)=>({id,name,address:name.toLowerCase().replace(/ /g,'.')+'@example.invalid',subject,body,date:'Oct '+(27-id),folder:id===5?'Sent':'Inbox',unread:id<3,star:id===1,replies:[]}))
 export default function Emails({query}:{query:string}){
 const [mail,setMail]=useState(seed),[folder,setFolder]=useState('Inbox'),[selected,setSelected]=useState<number|null>(null),[reply,setReply]=useState(''),[compose,setCompose]=useState(false),[to,setTo]=useState(''),[subject,setSubject]=useState(''),[body,setBody]=useState('')
 const dialog=useRef<HTMLDialogElement>(null)
@@ -17,7 +17,7 @@ useEffect(()=>{if(compose&&!dialog.current?.open)dialog.current?.showModal();els
 const folders=['Inbox','Unread','Starred','Sent','Drafts','Archive','Trash']
 const matches=(m:Mail,f:string)=>f==='Unread'?m.folder==='Inbox'&&m.unread:f==='Starred'?m.star&&m.folder!=='Trash':m.folder===f
 const visible=mail.filter(m=>matches(m,folder)&&[m.name,m.address,m.subject,m.body,...m.replies].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
-const current=visible.find(m=>m.id===selected)
+const current=mail.find(m=>m.id===selected)
 function patch(id:number,change:Partial<Mail>){setMail(old=>old.map(m=>m.id===id?{...m,...change}:m))}
 function open(m:Mail){setSelected(m.id);setReply('');patch(m.id,{unread:false})}
 function save(f:string){if(!subject.trim()||!to.trim())return;setMail(old=>[{id:Math.max(-1,...old.map(m=>m.id))+1,name:to,address:to,subject:subject.trim(),body,date:'Today (mock)',folder:f,unread:false,star:false,replies:[]},...old]);setCompose(false);setFolder(f);setSelected(null);setTo('');setSubject('');setBody('')}
