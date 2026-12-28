@@ -17,7 +17,7 @@ export default async function Admin() {
     supabase.from('payouts').select('amount, status, created_at').order('created_at', { ascending: false }),
   ])
   if (customersResult.error || ordersResult.error || payoutsResult.error) {
-    throw new Error('Unable to load analytics. Please retry.')
+    console.error('Analytics query failed', { profiles: customersResult.error?.code, orders: ordersResult.error?.code, payouts: payoutsResult.error?.code })
   }
   const customers = customersResult.data
   const orders = ordersResult.data
@@ -30,6 +30,11 @@ export default async function Admin() {
       userEmail={user?.email}
       nav={ADMIN_NAV}
     >
+      {(customersResult.error || ordersResult.error || payoutsResult.error) && (
+        <div role="alert" style={{ padding: 16, marginBottom: 16, border: '1px solid #e16e38', borderRadius: 12 }}>
+          Some analytics data is unavailable. Affected totals may be incomplete. Refresh to retry.
+        </div>
+      )}
       <AnalyticsView orders={orders ?? []} customers={customers ?? []} payouts={payouts ?? []} />
     </AppShell>
   )
