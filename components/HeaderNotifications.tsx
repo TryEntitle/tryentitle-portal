@@ -68,7 +68,7 @@ export default function HeaderNotifications() {
       <IconButton title="Notifications" active={open === 'bell'} onClick={() => setOpen(open === 'bell' ? null : 'bell')} style={{ position: 'relative' }}>
         <BellIcon size={18} />
         {!readAll && events.length > 0 && (
-          <span style={{ position: 'absolute', top: 8, right: 8, width: 7, height: 7, borderRadius: '50%', background: colors.secondary[500], border: '1.5px solid #fff' }} />
+          <span style={{ position: 'absolute', top: 5, right: 5, width: 7, height: 7, borderRadius: '50%', background: colors.secondary[500], border: '1.5px solid ' + colors.layout.surface }} />
         )}
       </IconButton>
 
@@ -76,7 +76,7 @@ export default function HeaderNotifications() {
         <div
           style={{
             position: 'absolute',
-            top: 48,
+            top: 40,
             right: open === 'mail' ? 50 : 0,
             width: 300,
             background: colors.layout.surface,

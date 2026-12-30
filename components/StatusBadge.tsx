@@ -1,7 +1,7 @@
 import { colors } from '@/lib/theme'
 
 const BG: Record<string, string> = {
-  new: '#eef2ff',
+  new: 'var(--status-new-bg, #eef2ff)',
   'in progress': colors.secondary[50],
   completed: colors.success[50],
   cancelled: colors.danger[50],

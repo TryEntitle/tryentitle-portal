@@ -75,7 +75,7 @@ export default function TeamTab({ currentUserId, teammates }: { currentUserId: s
             {sending ? 'Sending...' : 'Send invite'}
           </Button>
         </div>
-        {error && <div style={{ fontSize: 13, color: '#a3321f' }}>{error}</div>}
+        {error && <div style={{ fontSize: 13, color: colors.danger[600] }}>{error}</div>}
         <div style={{ fontSize: 12.5, color: colors.content.muted, lineHeight: 1.5 }}>
           Invites grant full admin access — there&apos;s only one real team role today, since nothing in
           the database yet enforces a more limited one.

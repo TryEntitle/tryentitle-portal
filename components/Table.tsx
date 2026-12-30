@@ -11,9 +11,9 @@ export default function Table({
     <div
       style={{
         border: `1px solid ${colors.layout.divider}`,
-        borderRadius: 12,
+        borderRadius: 8,
         background: colors.layout.surface,
-        overflow: 'hidden',
+        overflowX: 'auto',
       }}
     >
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>

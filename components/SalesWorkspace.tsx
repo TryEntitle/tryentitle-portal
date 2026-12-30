@@ -11,7 +11,7 @@ type Stage = typeof stages[number]
 type Lead = { id:string; company:string; contact:string; email:string; source:string; stage:Stage; value:number; notes:string; follow_up:string|null; created_at:string }
 const blank = {company:'',contact:'',email:'',source:'',stage:'New lead' as Stage,value:'0',notes:'',follow_up:''}
 const money = (n:number) => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n)
-const field = {padding:'10px 12px',border:'1px solid '+colors.default[200],borderRadius:8,background:'#fff',color:colors.content.primary,minWidth:0,font:'inherit'} as const
+const field = {padding:'10px 12px',border:'1px solid '+colors.default[200],borderRadius:8,background:colors.layout.surface,color:colors.content.primary,minWidth:0,font:'inherit'} as const
 const action = {...field,background:colors.secondary[500],color:'#fff',border:'none',cursor:'pointer',fontWeight:600} as const
 
 export default function SalesWorkspace({initial}:{initial:Lead[]}) {
@@ -102,7 +102,7 @@ export default function SalesWorkspace({initial}:{initial:Lead[]}) {
   <Card style={{padding:18}}>
    <div style={{display:'flex',height:8,borderRadius:8,overflow:'hidden',background:colors.default[100],marginBottom:14}} aria-label="Pipeline stage distribution">{stages.map((s,i)=><div key={s} title={s+': '+rows.filter(r=>r.stage===s).length} style={{flex:rows.filter(r=>r.stage===s).length,background:[colors.primary[200],colors.primary[400],colors.primary[600],colors.secondary[300],colors.secondary[500],colors.success[500],colors.default[400]][i]}}/>)}</div>
    <div style={{display:'flex',flexWrap:'wrap',gap:10,alignItems:'center'}}>
-    {(['pipeline','list','companies','contacts','followups','activity','tasks'] as const).map(v=><button key={v} aria-pressed={view===v} onClick={()=>setView(v)} style={{...field,cursor:'pointer',background:view===v?colors.primary[50]:'#fff',fontWeight:view===v?600:400}}>{v==='followups'?'Follow-ups':v==='list'?'Leads':v==='companies'?'Companies':v==='contacts'?'Contacts':v==='activity'?'Activity':v==='tasks'?'Tasks':'Pipeline'}</button>)}
+    {(['pipeline','list','companies','contacts','followups','activity','tasks'] as const).map(v=><button key={v} aria-pressed={view===v} onClick={()=>setView(v)} style={{...field,cursor:'pointer',background:view===v?colors.primary[50]:colors.layout.surface,fontWeight:view===v?600:400}}>{v==='followups'?'Follow-ups':v==='list'?'Leads':v==='companies'?'Companies':v==='contacts'?'Contacts':v==='activity'?'Activity':v==='tasks'?'Tasks':'Pipeline'}</button>)}
     <input id="crm-search" aria-label="Search leads" placeholder="Search companies, contacts... (Ctrl/⌘ K)" value={query} onChange={e=>setQuery(e.target.value)} style={{...field,flex:'1 1 180px'}}/>
     <button style={action} disabled={busy} onClick={create}>+ New lead</button><span role="status" style={{fontSize:12,color:colors.content.secondary}}>{syncStatus}</span>
    </div>
@@ -125,7 +125,7 @@ export default function SalesWorkspace({initial}:{initial:Lead[]}) {
     {([['Open',summary.open],['Won',summary.won],['Lost',summary.lost],['Open pipeline',money(summary.pipeline)]] as const).map(([label,value])=><div key={label} style={{padding:12,background:colors.primary[50],borderRadius:8}}><div>{label}</div><strong style={{fontSize:22}}>{value}</strong></div>)}
    </div>
    <div role="group" aria-label="Lead status filter" style={{display:'flex',flexWrap:'wrap',gap:8}}>
-    {(['Open','Won','Lost','All'] as const).map(v=><button key={v} aria-pressed={leadFilter===v} onClick={()=>setLeadFilter(v)} style={{...field,cursor:'pointer',background:leadFilter===v?colors.primary[50]:'#fff',fontWeight:leadFilter===v?700:400}}>{v}</button>)}
+    {(['Open','Won','Lost','All'] as const).map(v=><button key={v} aria-pressed={leadFilter===v} onClick={()=>setLeadFilter(v)} style={{...field,cursor:'pointer',background:leadFilter===v?colors.primary[50]:colors.layout.surface,fontWeight:leadFilter===v?700:400}}>{v}</button>)}
    </div>
    <p role="status">{listed.length} matching leads</p>
    <div tabIndex={0} role="region" aria-label="Scrollable leads table" style={{overflowX:'auto',maxWidth:'100%'}}>

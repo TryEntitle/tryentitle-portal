@@ -31,7 +31,7 @@ export default function EmptyState({
       style={{
         border: `1px solid ${colors.layout.divider}`,
         background: colors.layout.surface,
-        borderRadius: 16,
+        borderRadius: 8,
         padding: '56px 24px',
         display: 'flex',
         flexDirection: 'column',

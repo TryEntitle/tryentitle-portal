@@ -7,7 +7,7 @@ const pillStyle = (active?: boolean): React.CSSProperties => ({
   borderRadius: 999,
   border: `1px solid ${active ? colors.content.primary : colors.default[200]}`,
   background: active ? colors.content.primary : colors.layout.surface,
-  color: active ? '#fff' : colors.content.secondary,
+  color: active ? colors.layout.surface : colors.content.secondary,
   fontSize: 13,
   fontWeight: 500,
   cursor: 'pointer',

@@ -49,7 +49,7 @@ export default function HeaderSearch({ wide }: { wide?: boolean }) {
 
   return (
     <div ref={boxRef} style={{ position: 'relative', flex: wide ? '1 1 auto' : '0 0 auto' }}>
-      <span style={{ position: 'absolute', left: 12, top: 13, color: colors.default[400], pointerEvents: 'none' }}>
+      <span style={{ position: 'absolute', left: 12, top: 9, color: colors.default[400], pointerEvents: 'none' }}>
         <SearchIcon size={15} />
       </span>
       <input
@@ -61,11 +61,11 @@ export default function HeaderSearch({ wide }: { wide?: boolean }) {
           setOpen(true)
         }}
         style={{
-          height: 40,
+          height: 32,
           width: wide ? '100%' : 240,
           boxSizing: 'border-box',
           border: `1px solid ${colors.layout.divider}`,
-          borderRadius: 8,
+          borderRadius: 6,
           padding: '0 12px 0 34px',
           fontSize: 14,
           background: colors.layout.surface,
@@ -76,7 +76,7 @@ export default function HeaderSearch({ wide }: { wide?: boolean }) {
         <div
           style={{
             position: 'absolute',
-            top: 48,
+            top: 40,
             right: 0,
             width: 320,
             maxWidth: 'calc(100vw - 32px)',

@@ -12,8 +12,8 @@ export default function Card({
       style={{
         border: `1px solid ${colors.layout.divider}`,
         background: colors.layout.surface,
-        borderRadius: 16,
-        padding: 24,
+        borderRadius: 8,
+        padding: 18,
         boxShadow: '0 1px 2px rgba(0,0,0,0.03), 0 8px 24px rgba(0,0,0,0.04)',
         ...style,
       }}

@@ -13,8 +13,8 @@ export default function BillingTab() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <Card
         style={{
-          background: colors.content.primary,
-          color: colors.layout.surface,
+          background: colors.default[100],
+          color: colors.content.primary,
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'space-between',
@@ -37,7 +37,7 @@ export default function BillingTab() {
             variant="outline"
             disabled
             title="Coming soon — connect a billing provider"
-            style={{ background: 'transparent', color: colors.layout.surface, border: `1px solid ${colors.default[600]}` }}
+            style={{ background: 'transparent', color: colors.content.primary, border: `1px solid ${colors.default[300]}` }}
           >
             Cancel plan
           </Button>

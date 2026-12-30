@@ -10,10 +10,10 @@ export default function IconButton({
     <button
       {...rest}
       style={{
-        width: 40,
-        height: 40,
+        width: 32,
+        height: 32,
         flexShrink: 0,
-        borderRadius: 10,
+        borderRadius: 6,
         border: `1px solid ${active ? colors.secondary[500] : colors.layout.divider}`,
         background: colors.layout.surface,
         color: colors.default[500],

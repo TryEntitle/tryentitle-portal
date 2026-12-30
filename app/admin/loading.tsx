@@ -9,7 +9,7 @@ import { colors } from '@/lib/theme'
 export default function AdminLoading() {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', background: colors.layout.background }}>
-      <div style={{ width: 240, flexShrink: 0, background: colors.content.primary }} />
+      <div style={{ width: 190, flexShrink: 0 }} />
       <main style={{ flex: 1, minWidth: 0, padding: 32, maxWidth: 1200, boxSizing: 'border-box' }}>
         <div style={{ marginBottom: 28, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ width: 180, height: 28, borderRadius: 6, background: colors.default[100] }} />

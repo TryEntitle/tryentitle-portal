@@ -12,12 +12,12 @@ export default function CustomersWorkspace({rows,ordersComplete,customersComplet
  const listed=searchCustomers(rows,query)
  return <section style={{minWidth:0,display:'grid',gap:16}}>
  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(180px,100%),1fr))',gap:12}}>
- {([['Loaded customers',rows.length],['Customers with orders',ordersComplete?rows.filter(r=>r.orderCount>0).length:'Unavailable'],['Non-cancelled order value',ordersComplete?currency(rows.reduce((n,r)=>n+r.spent,0)):'Unavailable']] as const).map(([label,value])=><div key={label} style={{background:'#fff',border:'1px solid '+colors.layout.divider,borderRadius:8,padding:16}}><div style={{fontSize:13,color:colors.content.secondary}}>{label}</div><strong style={{fontSize:24}}>{value}</strong></div>)}
+ {([['Loaded customers',rows.length],['Customers with orders',ordersComplete?rows.filter(r=>r.orderCount>0).length:'Unavailable'],['Non-cancelled order value',ordersComplete?currency(rows.reduce((n,r)=>n+r.spent,0)):'Unavailable']] as const).map(([label,value])=><div key={label} style={{background:colors.layout.surface,border:'1px solid '+colors.layout.divider,borderRadius:8,padding:16}}><div style={{fontSize:13,color:colors.content.secondary}}>{label}</div><strong style={{fontSize:24}}>{value}</strong></div>)}
  </div>
  <p style={{fontSize:13,margin:0}}>Metrics cover loaded customer records only (maximum 1,000). Order value is not necessarily collected revenue.</p>
  {!customersComplete&&<p role="alert">Customer results may be incomplete.</p>}
  {!ordersComplete&&<p role="alert">Order data is incomplete or unavailable. Order totals and derived statuses are hidden.</p>}
- <div style={{background:'#fff',border:'1px solid '+colors.layout.divider,borderRadius:8,padding:16,minWidth:0}}>
+ <div style={{background:colors.layout.surface,border:'1px solid '+colors.layout.divider,borderRadius:8,padding:16,minWidth:0}}>
  <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:12}}><h2 style={{fontSize:18,margin:0}}>All customers</h2><label style={{display:'grid',gap:4,fontSize:13}}>Search company or email<input type="search" value={query} onChange={e=>setQuery(e.target.value)} style={{padding:9,border:'1px solid '+colors.layout.divider,borderRadius:6,maxWidth:'100%'}}/></label></div>
  <p role="status">{listed.length} matching loaded customers</p>
  <div role="region" aria-label="Scrollable customer table" tabIndex={0} style={{overflowX:'auto',maxWidth:'100%'}}>

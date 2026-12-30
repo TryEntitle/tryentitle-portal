@@ -14,11 +14,11 @@ export default function LogoutButton() {
     <button
       onClick={logout}
       style={{
-        padding: '8px 14px',
-        borderRadius: 999,
-        border: `1px solid ${colors.default[600]}`,
+        padding: '6px 10px',
+        borderRadius: 6,
+        border: `1px solid ${colors.layout.divider}`,
         background: 'transparent',
-        color: colors.default[200],
+        color: colors.content.secondary,
         fontSize: 13,
         cursor: 'pointer',
       }}
