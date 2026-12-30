@@ -1,4 +1,20 @@
--- Run this in Supabase -> SQL Editor.
+-- STATUS: reference snapshot. NOT authoritative, and no longer required.
+--
+-- supabase/migrations/001_bootstrap.sql now creates everything in this file,
+-- idempotently, so a from-scratch setup is "run supabase/migrations/ in order"
+-- and nothing else.
+--
+-- Do NOT re-run this file against a live database. It re-creates
+-- public.handle_new_user() with the pre-003 body, which inserts only the id --
+-- new signups would then get a null profiles.email and a created_at of now()
+-- instead of their auth timestamp, breaking the admin Customers screens and the
+-- teammate-invite lookup. See SCHEMA_AUDIT.md, finding B-5.
+--
+-- It is also an incomplete picture of production: profiles here has 3 of its 8
+-- columns, orders lacks amount, and products, messages, payouts,
+-- notification_prefs, crm_leads, crm_activity and crm_tasks are absent
+-- entirely. Kept only as a readable account of the original schema and of how
+-- the RLS pattern is meant to work.
 
 -- 1. Profiles with roles
 create table if not exists public.profiles (
