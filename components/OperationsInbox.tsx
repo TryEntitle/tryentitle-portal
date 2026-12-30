@@ -9,7 +9,7 @@ export default function OperationsInbox({items,incomplete}:{items:InboxItem[];in
  const [query,setQuery]=useState('')
  const filtered=useMemo(()=>items.filter(i=>(tab==='All'||(tab==='Needs attention'?i.urgent:i.category===tab))&&[i.title,i.detail].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(b.urgent)-Number(a.urgent)||Date.parse(b.date)-Date.parse(a.date)),[items,tab,query])
  const groups=[{label:'Needs attention',rows:filtered.filter(i=>i.urgent)},{label:'Recent updates',rows:filtered.filter(i=>!i.urgent)}]
- return <section style={{background:colors.layout.surface,border:'1px solid '+colors.layout.divider,borderRadius:14,overflow:'hidden'}}>
+ return <section style={{background:colors.layout.surface,border:'1px solid '+colors.layout.divider,borderRadius:8,overflow:'hidden'}}>
  <div style={{padding:16,display:'flex',flexWrap:'wrap',gap:8,borderBottom:'1px solid '+colors.layout.divider}}>
  {tabs.map(t=><button key={t} onClick={()=>setTab(t)} aria-pressed={tab===t} style={{border:0,borderRadius:7,padding:'8px 12px',cursor:'pointer',background:tab===t?colors.primary[50]:'transparent',color:tab===t?colors.primary[700]:colors.content.secondary,fontWeight:tab===t?600:400}}>{t} <small>{items.filter(i=>t==='All'||(t==='Needs attention'?i.urgent:i.category===t)).length}</small></button>)}
  <input aria-label="Search inbox" placeholder="Search inbox..." value={query} onChange={e=>setQuery(e.target.value)} style={{flex:'1 1 180px',minWidth:0,padding:8,border:'1px solid '+colors.layout.divider,borderRadius:8}}/>

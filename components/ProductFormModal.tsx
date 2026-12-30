@@ -1,4 +1,5 @@
 'use client'
+import { colors } from '@/lib/theme'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -100,7 +101,7 @@ export default function ProductFormModal({
           <TextArea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What the customer gets" rows={4} />
         </label>
         {error && (
-          <div style={{ fontSize: 13, color: '#a3321f', background: '#fbe7e4', borderRadius: 8, padding: '10px 12px' }}>{error}</div>
+          <div style={{ fontSize: 13, color: colors.danger[600], background: colors.danger[50], borderRadius: 8, padding: '10px 12px' }}>{error}</div>
         )}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <Button variant="outline" onClick={() => setOpen(false)}>

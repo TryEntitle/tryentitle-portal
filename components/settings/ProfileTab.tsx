@@ -1,4 +1,5 @@
 'use client'
+import { colors } from '@/lib/theme'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -55,7 +56,7 @@ export default function ProfileTab({ profile }: { profile: Profile }) {
         <Button onClick={save} disabled={saving}>
           {saving ? 'Saving...' : 'Save changes'}
         </Button>
-        {saved && <span style={{ fontSize: 13, color: '#2f6b45' }}>Saved.</span>}
+        {saved && <span style={{ fontSize: 13, color: colors.success[600] }}>Saved.</span>}
       </div>
     </Card>
   )

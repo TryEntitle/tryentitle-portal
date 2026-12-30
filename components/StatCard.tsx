@@ -17,8 +17,8 @@ export default function StatCard({
       style={{
         border: `1px solid ${colors.layout.divider}`,
         background: colors.layout.surface,
-        borderRadius: 16,
-        padding: '20px 22px',
+        borderRadius: 8,
+        padding: 16,
         minWidth: 160,
         flex: '1 1 160px',
         boxShadow: '0 1px 2px rgba(0,0,0,0.03), 0 8px 24px rgba(0,0,0,0.04)',
@@ -30,7 +30,7 @@ export default function StatCard({
     >
       <div>
         <div style={{ fontSize: 13, color: colors.content.muted }}>{label}</div>
-        <div style={{ fontSize: 28, fontWeight: 600, marginTop: 6, color: colors.content.primary }}>{value}</div>
+        <div style={{ fontSize: 24, fontWeight: 600, marginTop: 6, color: colors.content.primary }}>{value}</div>
         {trend && (
           <div
             style={{

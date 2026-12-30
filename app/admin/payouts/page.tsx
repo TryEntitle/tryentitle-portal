@@ -36,8 +36,8 @@ export default async function AdminPayouts() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 18 }}>
           <Card
             style={{
-              background: colors.content.primary,
-              color: colors.layout.surface,
+              background: colors.default[100],
+              color: colors.content.primary,
               display: 'flex',
               flexDirection: 'column',
               gap: 8,

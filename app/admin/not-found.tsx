@@ -40,7 +40,7 @@ export default function AdminNotFound() {
             textDecoration: 'none',
           }}
         >
-          Go to Analytics
+          Go to Dashboard
         </Link>
       </div>
     </div>
