@@ -21,8 +21,8 @@ export default async function AdminPromote() {
         <h2 style={{ margin: '0 0 8px', fontSize: 16, fontWeight: 600 }}>Invite a customer</h2>
         <p style={{ margin: '0 0 20px', fontSize: 14, color: colors.content.muted, lineHeight: 1.6 }}>
           Public sign-up is turned off, so new customers are added from Supabase:
-          <strong> Authentication → Users → Invite user</strong>. Once invited, they'll land on their
-          own dashboard — they never see other customers' data.
+          <strong> Authentication → Users → Invite user</strong>. Once invited, they&rsquo;ll land on their
+          own dashboard — they never see other customers&rsquo; data.
         </p>
         <a
           href="mailto:?subject=Join%20TryEntitle&body=You've%20been%20invited%20to%20the%20TryEntitle%20portal."

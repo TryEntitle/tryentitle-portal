@@ -15,6 +15,8 @@ import {
   MenuIcon,
   PulseIcon,
   PencilIcon,
+  NoteIcon,
+  BoardIcon,
   XIcon,
   PackageIcon,
   MessageIcon,
@@ -43,6 +45,8 @@ const ICONS: Record<IconKey, React.ComponentType<{ size?: number }>> = {
   leads: UsersIcon,
   infrastructure: PulseIcon,
   preview: PencilIcon,
+  notes: NoteIcon,
+  whiteboards: BoardIcon,
 }
 
 function NavLinkRow({ label, href, icon, active, compact }: NavLink & { active: boolean; compact: boolean }) {
