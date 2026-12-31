@@ -256,3 +256,21 @@ export function DollarIcon({ size = 16 }: IconProps) {
     </svg>
   )
 }
+
+export function NoteIcon({ size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...base}>
+      <path d="M5 3h14v18H5z" />
+      <path d="M8 8h8M8 12h8M8 16h5" />
+    </svg>
+  )
+}
+
+export function BoardIcon({ size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...base}>
+      <path d="M3 4h18v12H3z" />
+      <path d="M8 21l4-5 4 5" />
+    </svg>
+  )
+}

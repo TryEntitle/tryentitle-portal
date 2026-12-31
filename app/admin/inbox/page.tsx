@@ -18,10 +18,11 @@ export default async function InboxPage() {
   db.from('messages').select('id,customer_id,body,created_at').order('created_at',{ascending:false}).limit(50)
  ])
  const items:InboxItem[]=[
-  ...(tasks.data??[]).map(t=>({id:'task-'+t.id,category:'Tasks' as const,title:t.title,detail:'Due '+t.due_date,date:t.created_at,urgent:t.due_date<today,href:'/admin/crm'})),
-  ...(leads.data??[]).map(l=>({id:'lead-'+l.id,category:'Leads' as const,title:'Follow up with '+l.company,detail:l.stage+' · Due '+l.follow_up,date:l.created_at,urgent:l.follow_up<today,href:'/admin/crm'})),
-  ...(activity.data??[]).map(a=>({id:'activity-'+a.id,category:'Activity' as const,title:a.event,detail:'CRM activity',date:a.created_at,urgent:false,href:'/admin/crm'})),
+  ...(tasks.data??[]).map(t=>({id:'task-'+t.id+'-'+t.due_date,category:'Tasks' as const,title:t.title,detail:'Due '+t.due_date,date:t.created_at,urgent:t.due_date<today,href:'/admin/crm?view=tasks&task='+t.id})),
+  ...(leads.data??[]).map(l=>({id:'lead-'+l.id+'-'+l.follow_up,category:'Leads' as const,title:'Follow up with '+l.company,detail:l.stage+' · Due '+l.follow_up,date:l.created_at,urgent:l.follow_up<today,href:'/admin/crm?lead='+l.id})),
+  ...(activity.data??[]).map(a=>({id:'activity-'+a.id,category:'Activity' as const,title:a.event,detail:'CRM activity',date:a.created_at,urgent:false,href:'/admin/crm?view=activity&activity='+a.id})),
   ...(messages.data??[]).map(m=>({id:'message-'+m.id,category:'Messages' as const,title:'Portal conversation',detail:String(m.body??'').slice(0,180),date:m.created_at,urgent:false,href:'/admin/messages?customer='+encodeURIComponent(m.customer_id)}))
  ]
- return <AppShell title="Inbox" subtitle="Everything that needs your attention, in one place." userEmail={user.email} nav={ADMIN_NAV}><OperationsInbox items={items} incomplete={[tasks,leads,activity,messages].some(r=>!!r.error)} /></AppShell>
+ const receipts=items.length?await db.from('inbox_reads').select('item_id').eq('user_id',user.id).in('item_id',items.map(i=>i.id)):{data:[],error:null}
+ return <AppShell title="Inbox" subtitle="Everything that needs your attention, in one place." userEmail={user.email} nav={ADMIN_NAV}><OperationsInbox items={items} userId={user.id} initialRead={(receipts.data??[]).map(r=>r.item_id)} readUnavailable={!!receipts.error} incomplete={[tasks,leads,activity,messages].some(r=>!!r.error)} /></AppShell>
 }

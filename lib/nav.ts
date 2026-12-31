@@ -12,6 +12,8 @@ export type IconKey =
   | 'leads'
   | 'infrastructure'
   | 'preview'
+  | 'notes'
+  | 'whiteboards'
 
 export type NavLink = { label: string; href: string; icon: IconKey; section?: string }
 export type NavEntry = NavLink
@@ -22,6 +24,8 @@ export const ADMIN_NAV: NavEntry[] = [
   { label: 'Dashboard', href: '/admin', icon: 'dashboard' },
   { label: 'Inbox', href: '/admin/inbox', icon: 'inbox' },
   { label: 'Messages', href: '/admin/messages', icon: 'messages' },
+  { label: 'Notes', href: '/admin/notes', icon: 'notes', section: 'Your space' },
+  { label: 'Whiteboards', href: '/admin/whiteboards', icon: 'whiteboards', section: 'Your space' },
   { label: 'Sales CRM', href: '/admin/crm', icon: 'leads', section: 'Company' },
   { label: 'Customers', href: '/admin/customers', icon: 'users', section: 'Company' },
   { label: 'Orders', href: '/admin/orders', icon: 'orders', section: 'Company' },

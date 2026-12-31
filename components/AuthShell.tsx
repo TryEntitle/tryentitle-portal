@@ -11,7 +11,8 @@ import { colors, breakpoints } from '@/lib/theme'
 export default function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="te-auth-page">
-      <style>{`
+      {/* Set as raw HTML: React escapes the > selectors when server rendering, which breaks hydration. */}
+      <style dangerouslySetInnerHTML={{ __html: `
         .te-auth-page {
           min-height: 100vh;
           background: ${colors.layout.background};
@@ -120,7 +121,7 @@ export default function AuthShell({ children }: { children: React.ReactNode }) {
             font-size: 22px !important;
           }
         }
-      `}</style>
+      ` }} />
       <div className="te-auth-shell">
         <div className="te-auth-art">
           <Image src="/logo-wordmark.png" alt="TryEntitle" width={260} height={91} priority unoptimized />

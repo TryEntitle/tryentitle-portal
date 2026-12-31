@@ -20,3 +20,16 @@
 @media(max-width:1100px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.grid{grid-template-columns:minmax(0,1fr)}.tools{width:100%}.list .preview{width:80px}}
+
+.workspace{border:1px solid var(--layout-divider);border-radius:8px;overflow:hidden;font-size:13px}
+.workspace button{font:inherit;font-size:13px;color:inherit;background:transparent;border:1px solid transparent;border-radius:5px;padding:6px 9px;cursor:pointer}
+.workspace button:hover{background:#242424}
+.workspace button:disabled{opacity:.5;cursor:default}
+.workspace button[aria-pressed=true]{background:#292929;color:#fff}
+.toolbar{padding:10px 12px}
+.workspace input,.workspace select{font:inherit;color:inherit;border:1px solid var(--layout-divider);border-radius:5px;padding:6px 9px;min-width:0;max-width:100%}
+.alert{margin:0;padding:10px 14px;color:var(--danger-600)}
+.empty{padding:36px 14px;margin:0;text-align:center;color:var(--content-muted)}
+.actions button,.info small{font-size:12px}
+.info strong{font-size:13px}
+.blank{color:var(--content-muted);font-size:12px}

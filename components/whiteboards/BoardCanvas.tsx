@@ -1,19 +1,14 @@
 'use client'
 import {useState,useRef,useEffect} from 'react'
 import type {PointerEvent as PE} from 'react'
-import {templateScene} from './TemplateCenter'
 import type {Template} from './TemplateCenter'
+import type {BoardNode as Node,Scene} from './types'
 import s from './canvas.module.css'
-type Node={id:number;x:number;y:number;w:number;h:number;text:string;color:string;kind:'note'|'shape'|'card'}
-type Scene={nodes:Node[];edges:[number,number][]}
 const note=(id:number,x:number,y:number,text:string,color:string,kind:Node['kind']='note',w=148,h=114):Node=>({id,x,y,w,h,text,color,kind})
-const seed:Scene={nodes:[
-note(1,20,115,'Workflow software for mid-size teams. 8 seats today on Starter.','#f5e68e'),note(2,178,115,'Legal (Marta) reviewing the 2027 extension terms','#a9cdf5'),note(3,20,239,'Champion: John Harry, buyer and day-to-day contact','#a7e4b9'),
-note(4,396,115,'Move to Growth before the January renewal','#f5e68e'),note(5,554,115,'Roll out to the support team (+14 seats)','#f5e68e'),note(6,772,115,'Budget freeze until Q1 board meeting','#f4b2b2'),note(7,930,115,'Competitor trial running in the support team','#f5c696'),
-note(8,20,442,'Send option 2 order form · Jane · Oct 30','#9de4c8'),note(9,178,442,'Book QBR with John and Marta','#9de4c8'),note(10,426,453,'Renewal · Jan 1, 2027','#c9baf1','shape',180,90),note(11,646,448,'Mock contract\nStarter plan subscription\nCT-1013 · $1,680 a year','', 'card',210,100),note(12,872,448,'Mock contact\nJohn Harry\nFounder & CEO','', 'card',210,100),note(13,20,590,'Mock task · Review renewal proposal','', 'card',240,70)],edges:[[9,10],[10,11]]}
-export default function BoardCanvas({title,customer,template,onClose}:{title:string;customer?:string;template?:Template;onClose:()=>void}){
-const [scene,setScene]=useState<Scene>(()=>template?templateScene(template):title==='Pinnacle Software account plan'?seed:{nodes:[],edges:[]}),[past,setPast]=useState<Scene[]>([]),[future,setFuture]=useState<Scene[]>([]),[selected,select]=useState<number|null>(null),[tool,setTool]=useState('Select'),[zoom,setZoom]=useState(.8),[pan,setPan]=useState({x:40,y:40}),[light,setLight]=useState(false),[editing,edit]=useState(false),[draft,setDraft]=useState(''),[from,setFrom]=useState<number|null>(null)
-const viewport=useRef<HTMLDivElement>(null),drag=useRef<{id:number|null;x:number;y:number;pan:{x:number;y:number};before:Scene}|null>(null),next=useRef(100)
+export default function BoardCanvas({title,customer,template,initial,status,onChange,onClose}:{title:string;customer?:string;template?:Template;initial:Scene;status:string;onChange:(scene:Scene)=>void;onClose:()=>void}){
+const [scene,setScene]=useState<Scene>(initial),[past,setPast]=useState<Scene[]>([]),[future,setFuture]=useState<Scene[]>([]),[selected,select]=useState<number|null>(null),[tool,setTool]=useState('Select'),[zoom,setZoom]=useState(.8),[pan,setPan]=useState({x:40,y:40}),[light,setLight]=useState(false),[editing,edit]=useState(false),[draft,setDraft]=useState(''),[from,setFrom]=useState<number|null>(null)
+const viewport=useRef<HTMLDivElement>(null),drag=useRef<{id:number|null;x:number;y:number;pan:{x:number;y:number};before:Scene}|null>(null),next=useRef(Math.max(0,...initial.nodes.map(n=>n.id))+1),last=useRef(initial)
+useEffect(()=>{if(scene!==last.current){last.current=scene;onChange(scene)}},[scene,onChange])
 const commit=(value:Scene)=>{setPast(p=>[...p,scene]);setFuture([]);setScene(value)}
 const undo=()=>{if(!past.length)return;setFuture(f=>[scene,...f]);setScene(past[past.length-1]);setPast(p=>p.slice(0,-1));select(null)}
 const redo=()=>{if(!future.length)return;setPast(p=>[...p,scene]);setScene(future[0]);setFuture(f=>f.slice(1));select(null)}
@@ -27,10 +22,10 @@ const end=()=>{const d=drag.current;if(d&&d.id!==null&&scene!==d.before){setPast
 const current=scene.nodes.find(n=>n.id===selected)
 const startEdit=(n:Node)=>{select(n.id);setDraft(n.text);edit(true)}
 return <section className={s.canvas} data-light={light} onKeyDown={e=>{if((e.target as HTMLElement).matches('input,textarea,select'))return;if(e.key==='Escape'){edit(false);select(null);setFrom(null);setTool('Select')}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(e.key==='Delete'){remove()}else if(current&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();commit({...scene,nodes:scene.nodes.map(n=>n.id===selected?{...n,x:n.x+(e.key==='ArrowRight'?10:e.key==='ArrowLeft'?-10:0),y:n.y+(e.key==='ArrowDown'?10:e.key==='ArrowUp'?-10:0)}:n)})}}}>
-<header className={s.header}><button onClick={onClose}>Whiteboards</button><span>/</span><strong>{title}</strong><span>{customer||'No customer'}</span><small>Mock · session only</small><button onClick={()=>setLight(v=>!v)}>{light?'Dark':'Light'} theme</button><button aria-label="Close board" onClick={onClose}>×</button></header>
+<header className={s.header}><button onClick={onClose}>Whiteboards</button><span>/</span><strong>{title}</strong><span>{customer||'No customer'}</span><small role="status">{status}</small><button onClick={()=>setLight(v=>!v)}>{light?'Dark':'Light'} theme</button><button aria-label="Close board" onClick={onClose}>×</button></header>
 <div className={s.viewport} ref={viewport} onPointerDown={e=>down(e,null)} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
 <div className={s.world} style={{transform:'translate('+pan.x+'px,'+pan.y+'px) scale('+zoom+')'}}>
-<h1>{title}</h1>{template?.groups.map((g,i)=><div key={g.name} className={s.frame} style={{left:205+i%3*290,top:95+Math.floor(i/3)*280,width:280,height:g.notes.length>2?225:115}}><span>{g.name}</span></div>)}{title==='Pinnacle Software account plan'&&<>{['Company overview','Goals','Risks'].map((t,i)=><div key={t} className={s.frame} style={{left:i*376,top:70,width:344,height:300}}><span>{t}</span></div>)}<div className={s.frame} style={{left:0,top:400,width:1100,height:175}}><span>Next steps</span></div></>}
+<h1>{title}</h1>{template?.groups.map((g,i)=><div key={g.name} className={s.frame} style={{left:205+i%3*290,top:95+Math.floor(i/3)*280,width:280,height:g.notes.length>2?225:115}}><span>{g.name}</span></div>)}
 <svg className={s.edges} width="4000" height="4000" aria-hidden="true"><defs><marker id="board-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#888"/></marker></defs>{scene.edges.map(([a,b],i)=>{const n=scene.nodes.find(n=>n.id===a),m=scene.nodes.find(n=>n.id===b);return n&&m?<line key={i} x1={n.x+n.w} y1={n.y+n.h/2} x2={m.x} y2={m.y+m.h/2} stroke="#888" strokeWidth="2" markerEnd="url(#board-arrow)"/>:null})}</svg>
 {scene.nodes.map(n=><div key={n.id} role="button" tabIndex={0} aria-label={n.text} aria-pressed={selected===n.id} className={s.node} data-kind={n.kind} style={{left:n.x,top:n.y,width:n.w,height:n.h,background:n.color||undefined}} onFocus={()=>select(n.id)} onPointerDown={e=>down(e,n.id)} onDoubleClick={()=>startEdit(n)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();startEdit(n)}}}>{n.text}</div>)}</div></div>
 {editing&&current&&<form className={s.editor} onSubmit={e=>{e.preventDefault();commit({...scene,nodes:scene.nodes.map(n=>n.id===selected?{...n,text:draft}:n)});edit(false)}}><label>Edit item<textarea autoFocus value={draft} onChange={e=>setDraft(e.target.value)}/></label><button>Save</button><button type="button" onClick={()=>edit(false)}>Cancel</button></form>}

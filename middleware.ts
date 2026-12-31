@@ -74,6 +74,9 @@ export async function middleware(request: NextRequest) {
 
   if (path.startsWith('/admin') && !isAdmin) return go('/dashboard')
 
+  // Internal staff workspace: same bar as /admin.
+  if (path.startsWith('/prototype') && !isAdmin) return go('/dashboard')
+
   return response
 }
 
@@ -87,5 +90,7 @@ export const config = {
     '/auth/callback',
     '/admin/:path*',
     '/dashboard/:path*',
+    '/prototype',
+    '/prototype/:path*',
   ],
 }

@@ -15,7 +15,7 @@ export default async function DashboardHelp() {
       <Card style={{ maxWidth: 480, padding: 28 }}>
         <h2 style={{ margin: '0 0 8px', fontSize: 16, fontWeight: 600 }}>Need a hand?</h2>
         <p style={{ margin: '0 0 20px', fontSize: 14, color: colors.content.muted, lineHeight: 1.6 }}>
-          Reach out and we'll get back to you.
+          Reach out and we&rsquo;ll get back to you.
         </p>
         <a
           href="mailto:hello@tryentitle.tech"
